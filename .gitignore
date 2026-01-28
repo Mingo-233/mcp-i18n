@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+*.log
+.DS_Store
+
+# Claude Desktop 配置（包含真实 API Key）
+claude_desktop_config.json
+
+# 备份文件
+*.backup.*
