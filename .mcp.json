@@ -2,22 +2,10 @@
   "mcpServers": {
     "i18n-translator": {
       "command": "node",
-      "args": [
-        "/Users/mingo/Documents/github/mcp-i18n/dist/index.js"
-      ],
+      "args": ["/Users/mingo/m/project/mcp-i18n/dist/index.js"],
       "env": {
-        "DASHSCOPE_API_KEY": "sk-ba8102f52f4a483b970585e6bcec4feb",
-        "MCP_CONFIG_PATH": "/Users/mingo/Documents/github/mcp-i18n/.mcp.json"
+        "DASHSCOPE_API_KEY": "sk-ba8102f52f4a483b970585e6bcec4feb"
       }
-    }
-  },
-  "config": {
-    "defaultModel": "qwen-turbo",
-    "glossary": {
-      "Dashboard": "控制面板",
-      "Settings": "设置",
-      "Profile": "个人资料",
-      "Logout": "退出登录"
     }
   }
 }

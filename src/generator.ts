@@ -2,44 +2,35 @@ import { writeFile, mkdir } from "fs/promises";
 import { join, dirname } from "path";
 import { existsSync } from "fs";
 
-export interface GenerateOptions {
+export interface GeneratePageOptions {
   translations: Record<string, any>;
-  language: string;
-  basePath: string;
-  format: "json" | "yaml" | "js" | "ts";
+  targetLocale: string;
+  pagePath: string;
+  sourceFilePath: string;
 }
 
 export class FileGenerator {
-  async generate(options: GenerateOptions): Promise<string> {
-    const { translations, language, basePath, format } = options;
+  /**
+   * Generate a locale file for a page
+   * Creates directory structure: {pagePath}/{targetLocale}/{filename}
+   */
+  async generatePageFile(options: GeneratePageOptions): Promise<string> {
+    const { translations, targetLocale, pagePath, sourceFilePath } = options;
 
-    // Ensure directory exists
-    if (!existsSync(basePath)) {
-      await mkdir(basePath, { recursive: true });
+    const sourceLocaleDir = dirname(sourceFilePath);
+    const relativeFilePath = sourceFilePath.substring(sourceLocaleDir.length + 1);
+
+    const targetDir = join(pagePath, targetLocale);
+    const targetFilePath = join(targetDir, relativeFilePath);
+    const targetFileDir = dirname(targetFilePath);
+
+    if (!existsSync(targetFileDir)) {
+      await mkdir(targetFileDir, { recursive: true });
     }
 
-    const filename = `${language}.${format}`;
-    const outputPath = join(basePath, filename);
+    const content = `export default ${JSON.stringify(translations, null, 2)};\n`;
+    await writeFile(targetFilePath, content, "utf-8");
 
-    let content: string;
-
-    switch (format) {
-      case "json":
-        content = JSON.stringify(translations, null, 2) + "\n";
-        break;
-      case "yaml":
-        throw new Error("YAML format not yet supported");
-      case "js":
-        content = `export default ${JSON.stringify(translations, null, 2)};\n`;
-        break;
-      case "ts":
-        content = `const translations = ${JSON.stringify(translations, null, 2)};\n\nexport default translations;\n`;
-        break;
-      default:
-        throw new Error(`Unsupported format: ${format}`);
-    }
-
-    await writeFile(outputPath, content, "utf-8");
-    return outputPath;
+    return targetFilePath;
   }
 }
