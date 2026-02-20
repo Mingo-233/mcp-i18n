@@ -13,6 +13,7 @@ import { glossary as defaultGlossary } from "./glossary.js";
 import { z } from "zod";
 import { existsSync } from "fs";
 import { dirname, join } from "path";
+import { exec } from "child_process";
 
 const TranslatePageArgsSchema = z.object({
   pageName: z.string().describe("Name of the page to translate (e.g., 'mockupA')"),
@@ -107,6 +108,36 @@ class I18nMCPServer {
             required: ["pageName", "basePath"],
           },
         },
+        {
+          name: "check-i18n",
+          description:
+            "Run 'pnpm check' in the specified directory to check i18n translation status. Use this when user wants to verify translation completeness.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              cwd: {
+                type: "string",
+                description:
+                  "Working directory to run the command in. Defaults to the current working directory.",
+              },
+            },
+          },
+        },
+        {
+          name: "show_glossary",
+          description:
+            "Export the built-in glossary/terminology dictionary. Use this when user wants to view or check the translation glossary. Optionally filter by locale.",
+          inputSchema: {
+            type: "object",
+            properties: {
+              locale: {
+                type: "string",
+                description:
+                  "Optional locale code to filter (e.g., 'zh-CN'). If omitted, returns all locales.",
+              },
+            },
+          },
+        },
       ],
     }));
 
@@ -117,6 +148,12 @@ class I18nMCPServer {
         if (name === "translate_page") {
           const validatedArgs = TranslatePageArgsSchema.parse(args);
           return await this.handleTranslatePage(validatedArgs);
+        }
+        if (name === "check-i18n") {
+          return await this.handleCheckI18n(args as { cwd?: string });
+        }
+        if (name === "show_glossary") {
+          return this.handleExportGlossary(args as { locale?: string });
         }
         throw new Error(`Unknown tool: ${name}`);
       } catch (error) {
@@ -192,6 +229,60 @@ class I18nMCPServer {
       content: [{
         type: "text",
         text: JSON.stringify({ success: true, pageName, sourceLocale, targetLocales, results }, null, 2),
+      }],
+    };
+  }
+
+  private handleCheckI18n(args: { cwd?: string }): Promise<{ content: { type: "text"; text: string }[] }> {
+    const cwd = args.cwd || process.cwd();
+
+    return new Promise((resolve) => {
+      exec("pnpm check", { cwd, timeout: 60000 }, (error, stdout, stderr) => {
+        const output = [stdout, stderr].filter(Boolean).join("\n");
+        resolve({
+          content: [{
+            type: "text" as const,
+            text: error
+              ? `Command failed (exit code ${error.code}):\n${output}`
+              : `Command succeeded:\n${output}`,
+          }],
+        });
+      });
+    });
+  }
+
+  private handleExportGlossary(args: { locale?: string }) {
+    const { locale } = args;
+
+    if (locale) {
+      const localeGlossary = this.glossary[locale];
+      if (!localeGlossary) {
+        const availableLocales = Object.keys(this.glossary).join(", ");
+        return {
+          content: [{
+            type: "text" as const,
+            text: `Locale "${locale}" not found in glossary. Available locales: ${availableLocales}`,
+          }],
+        };
+      }
+      return {
+        content: [{
+          type: "text" as const,
+          text: JSON.stringify({ locale, terms: localeGlossary, count: Object.keys(localeGlossary).length }, null, 2),
+        }],
+      };
+    }
+
+    const summary = Object.entries(this.glossary).map(([loc, terms]) => ({
+      locale: loc,
+      count: Object.keys(terms).length,
+      terms,
+    }));
+
+    return {
+      content: [{
+        type: "text" as const,
+        text: JSON.stringify({ locales: summary, totalLocales: summary.length }, null, 2),
       }],
     };
   }

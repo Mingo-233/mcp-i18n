@@ -17,7 +17,7 @@ This is an MCP (Model Context Protocol) server for i18n translation using Alibab
 
 ### Core Modules
 
-- **index.ts** - MCP server entry point, defines `translate_page` tool and handles requests
+- **index.ts** - MCP server entry point, defines tools (`translate_page`, `show_glossary`, `check-i18n`) and handles requests
 - **scanner.ts** - Scans page locale directories, parses TypeScript files with `export default {}` format
 - **translator.ts** - Calls Qwen API via OpenAI-compatible endpoint for translation
 - **generator.ts** - Creates locale directories and TypeScript translation files
@@ -37,6 +37,19 @@ translate_page(pageName, basePath)
 
 Source: `{basePath}/{pageName}/en-US/index.ts`
 Output: `{basePath}/{pageName}/{zh-CN|ja-JP|fr-FR|de-DE}/index.ts`
+
+### MCP Tools
+
+- **translate_page** - Core tool: translates a page's locale files with incremental support
+- **show_glossary** - Returns the built-in glossary, optionally filtered by locale
+- **check-i18n** - Runs `pnpm check` in a given directory to verify translation completeness
+
+### Adding a New Tool
+
+1. Add tool definition in `setupHandlers()` → `ListToolsRequestSchema` handler
+2. Add routing in `CallToolRequestSchema` handler
+3. Implement `handle*` method on `I18nMCPServer` class
+4. Return `{ content: [{ type: "text", text: "..." }] }` format
 
 ### API Integration
 
